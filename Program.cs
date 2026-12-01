@@ -87,7 +87,56 @@ namespace expense_tracker
                 Console.WriteLine("Expense not found.");
             }
         }
+        static void  ShowReports(List<Expense> expenses)
+        {
+            if (expenses.Count == 0)
+            {
+               Console.WriteLine("No expenses recorded.");
+                return;
+            }
+            var byCategory = expenses.GroupBy(e => e.Category)
+                                     .Select(g => new
+                                     {
+                                         Category = g.Key,
+                                         Total = g.Sum(e => e.Amount)
+                                     })
+                                     .OrderByDescending(c => c.Total);
+                                     
 
+            var byMonth = expenses.GroupBy(e => new { e.Date.Year, e.Date.Month })
+                                  .Select(g => new
+                                  {
+                                      Year = g.Key.Year,
+                                      Month = g.Key.Month,
+                                      Total = g.Sum(e => e.Amount)
+                                  })
+                                  .OrderBy(m => m.Year).ThenBy(m => m.Month);
+            var biggestExpense = expenses.MaxBy(e => e.Amount);
+            var averageExpense = expenses.Average(e => e.Amount);
+
+            Console.WriteLine("--- By category ---");
+
+            foreach (var category in byCategory)
+            {
+                Console.WriteLine($"Total for {category.Category}: {category.Total} MAD");
+            }
+
+            Console.WriteLine("--- By month ---");
+
+            foreach (var month in byMonth)
+            {
+                Console.WriteLine($"Total for {month.Year}-{month.Month:D2}: {month.Total} MAD");
+            }
+
+            Console.WriteLine("--- Average and Biggest ---");
+
+            if (biggestExpense != null)
+            {
+                Console.WriteLine($"Biggest expense:  {biggestExpense}");
+            }
+
+            Console.WriteLine($"Average expense: {averageExpense:F2} MAD");
+        }
 
         static async Task Main(string[] args)
         {
@@ -103,9 +152,10 @@ namespace expense_tracker
                 Console.WriteLine("1. Add an expense");
                 Console.WriteLine("2. View all expenses");
                 Console.WriteLine("3. Delete an expense");
-                Console.WriteLine("4. Exit");
+                Console.WriteLine("4. Reports");
+                Console.WriteLine("5. Exit");
 
-                Console.WriteLine("Please select an option (1-4):");
+                Console.WriteLine("Please select an option (1-5):");
 
                 string? choice = Console.ReadLine();
                 switch (choice)
@@ -120,6 +170,9 @@ namespace expense_tracker
                         await DeleteExpense(expenses, filePath);
                         break;
                     case "4":
+                        ShowReports(expenses);
+                        break;
+                    case "5":
                         Console.WriteLine("Goodbye!");
                         return;
                     default:
